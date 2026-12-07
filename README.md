@@ -9,4 +9,4 @@
 - `tests/` — тесты проекта.
 
 
-![alt text](example.com/logo.png)
+![alt text](screenshot/screen1.PNG)
