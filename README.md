@@ -9,4 +9,4 @@
 - `tests/` — тесты проекта.
 
 
-![Image alt]([[https://github.com/DOOMSLAYERGG/pystrike-release/blob/main/screenshot/screen1.PNG))
+![alt text](example.com/logo.png)
