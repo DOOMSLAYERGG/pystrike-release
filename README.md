@@ -7,3 +7,6 @@
 - `settings/` — параметры и сохранение настроек игры.
 - `user_profile/` — профиль пользователя и статистика.
 - `tests/` — тесты проекта.
+
+
+![Image alt](https://github.com/{username}/{repository}/raw/{branch}/{path}/image.png)
