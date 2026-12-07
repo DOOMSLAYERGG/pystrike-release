@@ -9,4 +9,5 @@
 - `tests/` — тесты проекта.
 
 
+## Скриншоты
 ![alt text](screenshot/screen1.PNG)
