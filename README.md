@@ -11,3 +11,11 @@
 
 ## Скриншоты
 ![alt text](screenshot/screen1.PNG)
+
+![alt text](screenshot/screen2.PNG)
+
+![alt text](screenshot/screen3.PNG)
+
+![alt text](screenshot/screen4.PNG)
+
+![alt text](screenshot/screen5.PNG)
