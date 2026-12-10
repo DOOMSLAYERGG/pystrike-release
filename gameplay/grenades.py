@@ -88,10 +88,14 @@ class Area:
 
     @property
     def radius(self):
-        full = SMOKE_RADIUS if self.kind == SMOKE else FIRE_RADIUS
+        if self.kind == SMOKE:
+            # дым плавно раскрывается и так же плавно рассеивается
+            grow = 1 - (1 - min(1.0, self.age / 1.4)) ** 3
+            fade = min(1.0, self.life / 4.0)
+            return SMOKE_RADIUS * grow * fade
         grow = min(1.0, self.age / .7)
         fade = min(1.0, self.life / 1.5)
-        return full * grow * fade
+        return FIRE_RADIUS * grow * fade
 
 
 def clear_line(grid, x1, y1, x2, y2):
@@ -150,7 +154,7 @@ class GrenadeWorld:
                     self.explode(grid, a.x, a.y, 60, 5, player, targets)
 
     def explode(self, grid, x, y, radius, damage, player, targets):
-        self.events.append(("boom", x, y))
+        self.events.append(("boom", x, y, radius))
         for who in [player, *targets]:
             d = math.hypot(who.x - x, who.y - y)
             if who.alive and d < radius and clear_line(grid, x, y, who.x, who.y):

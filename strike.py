@@ -180,7 +180,7 @@ def main():
     from assets.grenade_art import GrenadeArt
     from gameplay.grenades import FAR, SHORT, GrenadeWorld, preview
     from gameplay.vision import Vision, can_see
-    from assets.soldier_art import LOOKS, draw_soldier
+    from assets.soldier_art import LOOKS, draw_hd
     from assets.weapon_art import sprite
 
     if sys.platform == "win32":
@@ -758,6 +758,7 @@ def main():
         vision.draw(scene, open_view, eye.x, eye.y, eye.angle, cam_x, cam_y, smokes, darkness)
         art.draw_ground(scene, nades, cam_x, cam_y)
         visible = []
+        hd = []
         for bot in bots:
             ally = bot.team == player.team
             if not bot.alive or not (ally or abs(bot.x - eye.x) < VW and abs(bot.y - eye.y) < VH and
@@ -765,14 +766,11 @@ def main():
                 continue
             visible.append(bot)
             pos = (bot.x - cam_x, bot.y - cam_y)
-            draw_soldier(scene, bot.look, bot.weapon, pos[0], pos[1], bot.angle, bot.flash > 0)
             mark = (90, 235, 120) if ally else (255, 80, 70)
-            if bot.name not in tags:
-                tags[bot.name] = tag_font.render(bot.name, True, mark)
-            tag = tags[bot.name]
-            scene.blit(tag, (pos[0] - tag.get_width() // 2, pos[1] - 41))
-            pygame.draw.rect(scene, (40, 40, 40), (pos[0] - 15, pos[1] - 24, 30, 4))
-            pygame.draw.rect(scene, mark, (pos[0] - 15, pos[1] - 24, 30 * bot.hp / 100, 4))
+            if ally and any(math.hypot(bot.x - sx_, bot.y - sy_) < r_ * .85 for sx_, sy_, r_ in smokes):
+                continue        # союзник в дыму не виден
+            hd.append((bot.look, bot.weapon, pos[0], pos[1], bot.angle, bot.flash > 0,
+                       bot.name, mark, bot.hp, False, None))
         if game_round.dropped and (player.team == "T" or
                                    can_see(grid, eye.x, eye.y, eye.angle, *game_round.dropped, 8, smokes)):
             bx, by = game_round.dropped[0] - cam_x, game_round.dropped[1] - cam_y
@@ -790,16 +788,10 @@ def main():
 
         color = (230, 170, 60) if player.team == "T" else (80, 150, 230)
         if player.alive:
-            pygame.draw.circle(scene, (255, 255, 255), (px, py), 20, 1)
-            draw_soldier(scene, LOOKS[player.team][0], inv.active, px, py, player.angle, player.pain > .2)
+            hd.append((LOOKS[player.team][0], inv.active, px, py, player.angle, player.pain > .2,
+                       None, None, None, True, art.models[inv.active] if inv.slot == 4 else None))
         else:
             pygame.draw.circle(scene, (70, 70, 70), (px, py), player.RADIUS)
-        if inv.slot == 4:
-            hand = art.models[inv.active]
-            if player.alive:
-                held = pygame.transform.rotozoom(hand, 0, .6)
-                scene.blit(held, held.get_rect(center=(px + math.cos(player.angle) * 17,
-                                                        py + math.sin(player.angle) * 17)))
         art.draw_air(scene, nades, cam_x, cam_y, dt)
         fx.draw(scene, cam_x, cam_y)
         if aiming:
@@ -815,6 +807,7 @@ def main():
             scene.blit(white, (0, 0))
 
         pygame.transform.scale(scene, (WIDTH, HEIGHT), screen)
+        draw_hd(screen, ZOOM, hd)
 
         width = Hud.radar_width(HEIGHT, settings)
         if width != radar_width:

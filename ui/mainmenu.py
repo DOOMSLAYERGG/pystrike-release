@@ -1088,7 +1088,84 @@ class MainMenu:
         for wx, wy, age in self.waves:
             pygame.draw.circle(screen, GOLD, (wx, wy), 10 + age * 260, 2)
 
+    # ---------- плавные переходы между разделами ----------
+    ORDER = {"main": 0, "profile": 1, "maps": 2, "search": 3, "options": 4}
+    SLIDE_TIME, FADE_TIME = .32, .18
+
+    @staticmethod
+    def _smooth(t):
+        t = max(0.0, min(1.0, t))
+        return 1 - (1 - t) ** 4 if t < .5 else 1 - (1 - t) ** 4      # быстрый старт и долгое мягкое торможение
+
+    def _edge_shadow(self):
+        if getattr(self, "_shadow", None) is None or self._shadow.get_height() != self.h:
+            width = 70
+            surf = pygame.Surface((width, self.h), pygame.SRCALPHA)
+            for x in range(width):
+                pygame.draw.line(surf, (0, 0, 0, int(120 * (1 - x / width) ** 2)), (x, 0), (x, self.h))
+            self._shadow = surf
+        return self._shadow
+
     def draw(self, screen):
+        """Рисует текущий раздел; при смене раздела — слайд-шоу с плавным сдвигом кадров."""
+        self._draw_state(screen)
+        size = screen.get_size()
+        snap = getattr(self, "_snap", None)
+        if snap is None or snap.get_size() != size:
+            self._snap = snap = pygame.Surface(size).convert()
+            self._cur = (self.state, self.tab)
+            self._tr = None
+            snap.blit(screen, (0, 0))
+            return
+        key = (self.state, self.tab)
+        now = pygame.time.get_ticks() / 1000
+        if key != self._cur:
+            old_state, new_state = self._cur[0], key[0]
+            if old_state != new_state:
+                forward = self.ORDER.get(new_state, 0) >= self.ORDER.get(old_state, 0)
+                self._tr = {"old": snap.copy(), "t0": now, "mode": "slide", "dir": 1 if forward else -1,
+                            "nav": old_state != "search" and new_state != "search"}
+            else:
+                self._tr = {"old": snap.copy(), "t0": now, "mode": "fade", "dir": 1, "nav": False}
+            self._cur = key
+        snap.blit(screen, (0, 0))                       # чистый новый кадр — основа для следующего перехода
+        tr = self._tr
+        if not tr:
+            return
+        w, h = size
+        if tr["mode"] == "slide":
+            e = self._smooth((now - tr["t0"]) / self.SLIDE_TIME)
+            if e >= 1:
+                self._tr = None
+                return
+            d = tr["dir"]
+            old = tr["old"]
+            old_x, new_x = int(-d * e * w), int(d * (1 - e) * w)
+            screen.fill((8, 10, 16))
+            screen.blit(old, (old_x, 0))
+            dim = pygame.Surface((w, h), pygame.SRCALPHA)
+            dim.fill((0, 0, 0, int(110 * e)))
+            screen.blit(dim, (old_x, 0))
+            screen.blit(snap, (new_x, 0))
+            shadow = self._edge_shadow()
+            if d > 0:
+                screen.blit(pygame.transform.flip(shadow, True, False), (new_x - shadow.get_width(), 0))
+            else:
+                screen.blit(shadow, (new_x + w, 0))
+            if tr["nav"]:
+                bar = self.nav_bar.get_height()
+                screen.blit(snap, (0, 0), (0, 0, w, bar))   # верхняя панель остаётся на месте
+        else:
+            e = self._smooth((now - tr["t0"]) / self.FADE_TIME)
+            if e >= 1:
+                self._tr = None
+                return
+            old = tr["old"]
+            old.set_alpha(int(255 * (1 - e)))
+            screen.blit(old, (0, int(10 * e)))
+            old.set_alpha(None)
+
+    def _draw_state(self, screen):
         self.buttons, self.sliders = {}, {}
         pygame.mouse.set_visible(True)
         if self.state == "options":

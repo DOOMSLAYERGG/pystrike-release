@@ -1,0 +1,24 @@
+{
+  "window_mode": "borderless",
+  "show_fps": false,
+  "hud_scale": 1.0,
+  "hud_opacity": 1.0,
+  "hud_color": [
+    90,
+    255,
+    130
+  ],
+  "cross_color": [
+    80,
+    255,
+    120
+  ],
+  "cross_opacity": 1.0,
+  "cross_thickness": 2,
+  "cross_length": 8,
+  "cross_gap": 4,
+  "cross_dot": false,
+  "cross_outline": true,
+  "cross_dynamic": true,
+  "cross_tstyle": false
+}
